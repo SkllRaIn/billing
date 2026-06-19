@@ -1,21 +1,23 @@
-FROM node:20-alpine AS base
+FROM node:20-alpine
+
+# Установка OpenSSL
+RUN apk add --no-cache openssl
+
 WORKDIR /app
 
-# Install dependencies (full install — prisma CLI lives in devDependencies
-# and is required by `npx prisma generate` below)
-COPY package.json package-lock.json* ./
-RUN npm ci
+# Копируем package.json
+COPY package*.json ./
 
-# Copy source
+# Устанавливаем зависимости
+RUN npm install
+
+# Копируем код
 COPY . .
 
-# Generate Prisma client
+# Генерируем Prisma
 RUN npx prisma generate
-
-# Create uploads dir
-RUN mkdir -p uploads
 
 EXPOSE 3001
 
-# Run migrations + seed on first start, then start app
-CMD ["sh", "-c", "npx prisma db push --accept-data-loss && node src/utils/seed.js && node src/index.js"]
+# Создаём таблицы и запускаем приложение
+CMD ["sh", "-c", "npx prisma db push && npm run db:seed && node src/index.js"]
